@@ -37,7 +37,7 @@ describe("mapHistoryItemToMemex", () => {
     expect(mapHistoryItemToMemex(item, ctx)).toEqual({
       url: "https://example.com/article",
       title: "Article",
-      visit_time: 1700000000000,
+      visit_time: 1700000000,
       visit_count: 3,
       source: "chromium",
       client: "chromium-laptop",
@@ -53,10 +53,10 @@ describe("mapHistoryItemToMemex", () => {
     expect(mapped.visit_count).toBe(1);
   });
 
-  it("floors fractional lastVisitTime to integer (server schema requires int)", () => {
+  it("converts lastVisitTime ms→s and floors to integer (server schema requires int seconds)", () => {
     const item = { url: "https://x", lastVisitTime: 1777815079105.157, visitCount: 3.7 };
     const mapped = mapHistoryItemToMemex(item, ctx);
-    expect(mapped.visit_time).toBe(1777815079105);
+    expect(mapped.visit_time).toBe(1777815079);
     expect(Number.isInteger(mapped.visit_time)).toBe(true);
     expect(mapped.visit_count).toBe(3);
     expect(Number.isInteger(mapped.visit_count)).toBe(true);

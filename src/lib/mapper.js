@@ -20,12 +20,13 @@ export function isSyncableUrl(url) {
 }
 
 export function mapHistoryItemToMemex(historyItem, { clientName, clientId }) {
-  // chrome.history.HistoryItem.lastVisitTime is a double — server schema
-  // requires int (ms), so floor before sending. Same for visit_count.
+  // chrome.history.HistoryItem.lastVisitTime is a double in milliseconds.
+  // The server expects int **seconds** to match every other client (linux
+  // fish/bash/gpaste/daemon all send seconds). Convert here.
   return {
     url: historyItem.url ?? "",
     title: historyItem.title ?? "",
-    visit_time: Math.floor(historyItem.lastVisitTime ?? 0),
+    visit_time: Math.floor((historyItem.lastVisitTime ?? 0) / 1000),
     visit_count: Math.floor(historyItem.visitCount ?? 1),
     source: SOURCE_NAME,
     client: clientName,
