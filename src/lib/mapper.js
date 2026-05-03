@@ -20,11 +20,13 @@ export function isSyncableUrl(url) {
 }
 
 export function mapHistoryItemToMemex(historyItem, { clientName, clientId }) {
+  // chrome.history.HistoryItem.lastVisitTime is a double — server schema
+  // requires int (ms), so floor before sending. Same for visit_count.
   return {
     url: historyItem.url ?? "",
     title: historyItem.title ?? "",
-    visit_time: historyItem.lastVisitTime ?? 0,
-    visit_count: historyItem.visitCount ?? 1,
+    visit_time: Math.floor(historyItem.lastVisitTime ?? 0),
+    visit_count: Math.floor(historyItem.visitCount ?? 1),
     source: SOURCE_NAME,
     client: clientName,
     client_id: clientId
