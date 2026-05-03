@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Memex History Sync — Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Memex History Sync</h1>
+    <p class="muted">Browser-history upload to a memex-server instance.</p>
+
+    <section class="card">
+      <h2>Server</h2>
+      <label>
+        <span>Server URL</span>
+        <input id="server_url" type="url" placeholder="https://memex.example.com" autocomplete="off">
+      </label>
+      <label>
+        <span>CF-Access-Client-Id</span>
+        <input id="cf_client_id" type="text" placeholder="abc123…access" autocomplete="off">
+      </label>
+      <label>
+        <span>CF-Access-Client-Secret</span>
+        <input id="cf_client_secret" type="password" placeholder="64-char hex" autocomplete="off">
+      </label>
+      <button id="test_connection" type="button">Test connection</button>
+      <p id="test_result" class="result"></p>
+    </section>
+
+    <section class="card">
+      <h2>Identity &amp; Schedule</h2>
+      <label>
+        <span>Client name</span>
+        <input id="client_name" type="text" placeholder="chromium-laptop" autocomplete="off">
+      </label>
+      <label>
+        <span>Sync interval (minutes, min 5)</span>
+        <input id="sync_interval_minutes" type="number" min="5" step="1">
+      </label>
+      <button id="save" type="button" class="primary">Save</button>
+      <p id="save_result" class="result"></p>
+    </section>
+
+    <section class="card">
+      <h2>Status</h2>
+      <p>Last sync: <span id="last_sync">never</span></p>
+      <p>Last upload count: <span id="last_count">0</span></p>
+      <p>Last error: <span id="last_error">none</span></p>
+      <p>Client ID: <code id="client_id"></code></p>
+      <button id="sync_now" type="button">Sync now</button>
+    </section>
+
+    <section class="card">
+      <h2>Full history export</h2>
+      <p>One-time full dump of all browser-history entries to the server. Runs in 7-day slices in the background.</p>
+      <p>Progress: <span id="full_export_progress">not started</span></p>
+      <button id="start_full_export" type="button">Start full export</button>
+      <p id="full_export_result" class="result"></p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
