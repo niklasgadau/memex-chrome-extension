@@ -3,6 +3,8 @@
   "name": "Memex History Sync",
   "version": "0.1.0",
   "description": "Syncs browser history to a memex-server instance via Cloudflare Access service tokens.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqSGIluTClMQzOI4Y9npFSbt8mS83cZOA2pMlZyNh6bJK17/VJXfQMaW9bUZPKG9AcP5Pbx9UF3RFNPsKSVhJ/oqreEmIlmjO6ImKFXScgpmCiFyt80bCvodCv4eueOUnBk+5+sYjKxzNtUhfQ+UbMH/HQXGv3uDvZtfVyINC/Q31qishaWMzPddeBQ17za4wZ32SOJlRi/21SevMdFTNq1PW7uV5jPErOnkO/V9RpWivWUt0uamG2dCS/BSbh8noKJZIZPF5trwCsJ389mJSO62AlkqdbhlvmFxmLYsHuPpynl50bBehDpLK6S4nfh2YsZlKU+TmlCq6sW3Gey6KkQIDAQAB",
+  "update_url": "https://niklasgadau.github.io/memex-chrome-extension/updates.xml",
   "permissions": ["history", "storage", "alarms"],
   "host_permissions": ["https://memex.niklasgadau.uk/*"],
   "optional_host_permissions": ["https://*/*"],

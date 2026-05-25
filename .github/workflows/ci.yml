@@ -31,12 +31,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-pages.outputs.page_url }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -52,9 +62,17 @@ jobs:
         run: |
           SVU="$(go env GOPATH)/bin/svu"
           VERSION="$($SVU next)"
+          VERSION_NOV="${VERSION#v}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_nov=${VERSION_NOV}" >> "$GITHUB_OUTPUT"
 
-      - name: Build extension archive
+      - name: Bump manifest version
+        run: |
+          jq --arg v "${{ steps.version.outputs.version_nov }}" \
+            '.version = $v' manifest.json > manifest.json.tmp
+          mv manifest.json.tmp manifest.json
+
+      - name: Build extension archive (.zip)
         run: |
           zip -r "memex-chrome-extension-${{ steps.version.outputs.version }}.zip" \
             manifest.json \
@@ -62,12 +80,63 @@ jobs:
             icons \
             README.md
 
+      - name: Pack signed CRX
+        env:
+          EXTENSION_SIGNING_KEY: ${{ secrets.EXTENSION_SIGNING_KEY }}
+        run: |
+          if [ -z "${EXTENSION_SIGNING_KEY}" ]; then
+            echo "::error::EXTENSION_SIGNING_KEY secret missing"
+            exit 1
+          fi
+          KEY_FILE="$(mktemp)"
+          chmod 600 "$KEY_FILE"
+          printf '%s' "$EXTENSION_SIGNING_KEY" > "$KEY_FILE"
+          EXT_DIR="$(mktemp -d)"
+          cp manifest.json README.md "$EXT_DIR/"
+          cp -r src icons "$EXT_DIR/"
+          npx --yes crx@5 pack "$EXT_DIR" \
+            --private-key "$KEY_FILE" \
+            --output "memex-chrome-extension-${{ steps.version.outputs.version }}.crx"
+          rm -f "$KEY_FILE"
+          rm -rf "$EXT_DIR"
+
+      - name: Generate updates.xml + Pages site
+        run: |
+          mkdir -p _site
+          CRX_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/memex-chrome-extension-${{ steps.version.outputs.version }}.crx"
+          cat > _site/updates.xml <<XML
+          <?xml version='1.0' encoding='UTF-8'?>
+          <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+            <app appid='koocnoglchlnegnocilbpfikbingbfgn'>
+              <updatecheck codebase='${CRX_URL}' version='${{ steps.version.outputs.version_nov }}' />
+            </app>
+          </gupdate>
+          XML
+          cat > _site/index.html <<HTML
+          <!doctype html><meta charset=utf-8><title>memex-chrome-extension</title>
+          <h1>memex-chrome-extension</h1>
+          <p>Force-install endpoint for the Memex History Sync Chrome extension.</p>
+          <ul>
+            <li><a href="updates.xml">updates.xml</a> &mdash; Chromium ExtensionInstallForcelist endpoint</li>
+            <li><a href="https://github.com/${{ github.repository }}">Source</a></li>
+            <li><a href="https://github.com/${{ github.repository }}/releases">Releases</a></li>
+          </ul>
+          <p>Extension ID: <code>koocnoglchlnegnocilbpfikbingbfgn</code></p>
+          HTML
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.version }}
           name: ${{ steps.version.outputs.version }}
-          files: memex-chrome-extension-${{ steps.version.outputs.version }}.zip
+          files: |
+            memex-chrome-extension-${{ steps.version.outputs.version }}.zip
+            memex-chrome-extension-${{ steps.version.outputs.version }}.crx
           target_commitish: ${{ github.sha }}
           make_latest: true
           prerelease: false
@@ -76,3 +145,12 @@ jobs:
           fail_on_unmatched_files: true
           body: |
             Automated release created by CI using svu semantic versioning.
+
+            For Chromium/Helium force-install (managed via `ExtensionInstallForcelist`):
+            ```
+            koocnoglchlnegnocilbpfikbingbfgn;https://niklasgadau.github.io/memex-chrome-extension/updates.xml
+            ```
+
+      - name: Deploy Pages
+        id: deploy-pages
+        uses: actions/deploy-pages@v4

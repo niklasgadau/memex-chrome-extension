@@ -6,11 +6,29 @@ Pure upload — no search UI, no popup. Use the gnome-extension or web UI to que
 
 ## Install
 
+### Manual (unpacked or `.crx`)
+
 Download the latest `.zip` from [Releases](https://github.com/niklasgadau/memex-chrome-extension/releases), unpack it, then in Chrome:
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top right)
 3. Click **Load unpacked** and pick the unpacked folder
+
+Releases also ship a signed `.crx` (auto-updating via `https://niklasgadau.github.io/memex-chrome-extension/updates.xml`). Drag it into `chrome://extensions` to install.
+
+### Force-install via Chromium policy (Helium, Chromium, managed Chrome)
+
+Extension ID: `koocnoglchlnegnocilbpfikbingbfgn`
+
+```json
+{
+  "ExtensionInstallForcelist": [
+    "koocnoglchlnegnocilbpfikbingbfgn;https://niklasgadau.github.io/memex-chrome-extension/updates.xml"
+  ]
+}
+```
+
+Write the JSON to `/etc/chromium/policies/managed/memex-extensions.json` (Linux) and restart the browser. The dotfiles repo at [niklas-dotfiles](https://github.com/niklasgadau/niklas-dotfiles) wires this up automatically via chezmoi.
 
 ## Configure
 
@@ -42,7 +60,7 @@ npm test          # vitest watch
 npm run test:run  # one-shot
 ```
 
-CI builds a `.zip` artifact and creates a GitHub Release on every push to `main` using semantic versioning via [svu](https://github.com/caarlos0/svu).
+CI builds a `.zip` and a signed `.crx`, creates a GitHub Release, and deploys `updates.xml` + landing page to GitHub Pages on every push to `main` using semantic versioning via [svu](https://github.com/caarlos0/svu). The CRX is signed with the RSA key stored in the `EXTENSION_SIGNING_KEY` repository secret — losing that key means a new extension ID (and forced uninstall/reinstall for every user).
 
 ## Status badge
 
